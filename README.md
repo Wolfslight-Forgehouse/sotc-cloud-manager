@@ -13,22 +13,146 @@ Bridges Kubernetes `LoadBalancer` Services to OTC Elastic Load Balancer (ELB v3)
 
 ## Architecture
 
-See [ADR-001](https://github.com/Wolfslight-Forgehouse/sotc-platform/blob/main/docs/ADR/001-repo-architecture.md) for the repository split rationale.
+See [ADR-001](https://github.com/Wolfslight-Forgehouse/sotc-platform/blob/main/docs/ADR-001-REPO-ARCHITECTURE.md) for the repository split rationale.
 
-## Development
+---
+
+## How-To: Build and Deploy the CCM
+
+### Prerequisites
+
+- Go 1.21+
+- Docker (for container builds)
+- Helm 3.14+
+- A running RKE2 cluster on Swiss OTC with `cloud-provider-name: external`
+- OTC AK/SK credentials (see [Credentials Setup](#credentials-setup))
+
+### 1. Build Locally
 
 ```bash
+git clone https://github.com/Wolfslight-Forgehouse/sotc-cloud-manager.git
+cd sotc-cloud-manager
+
+# Build binary
 make build
+
+# Run tests
 make test
+
+# Build Docker image
 make docker-build
 ```
 
-## Helm Chart
+### 2. Deploy via Helm (Manual)
 
 ```bash
-helm install otc-ccm helm/otc-cloud-manager/ \
+# Create the cloud-config secret
+kubectl create secret generic swiss-otc-cloud-config \
   --namespace kube-system \
-  --set otc.authUrl=https://iam-pub.eu-ch2.sc.otc.t-systems.com/v3 \
-  --set otc.projectId=<YOUR_PROJECT_ID> \
-  --set otc.domainName=<YOUR_DOMAIN>
+  --from-literal=cloud.conf="$(cat <<EOF
+[Global]
+access-key = YOUR_ACCESS_KEY
+secret-key = YOUR_SECRET_KEY
+project-id = YOUR_PROJECT_ID
+region = eu-ch2
+
+[LoadBalancer]
+subnet-id = YOUR_ELB_SUBNET_ID
+network-id = YOUR_VPC_NETWORK_ID
+floating-network-id = ADMIN_EXTERNAL_NET_ID
+EOF
+)"
+
+# Install CCM
+helm upgrade --install swiss-otc-ccm helm/otc-cloud-manager/ \
+  --namespace kube-system \
+  --set existingSecret=swiss-otc-cloud-config \
+  --wait --timeout 120s
+
+# Verify
+kubectl get pods -n kube-system -l app.kubernetes.io/name=swiss-otc-ccm
 ```
+
+### 3. Deploy via GitHub Actions (CI/CD)
+
+The `ccm-deploy.yml` workflow runs on self-hosted OTC runners:
+
+1. Go to **Actions → CCM Deploy (Helm)**
+2. Set `dry_run: false`
+3. Click **Run workflow**
+
+Requires a self-hosted runner with kubeconfig access to the cluster.
+
+### 4. Verify LoadBalancer Integration
+
+```bash
+# Create a test LoadBalancer service
+kubectl create deployment test-app --image=nginx
+kubectl expose deployment test-app --type=LoadBalancer --port=80
+
+# Wait for ELB provisioning (~2 min)
+kubectl get svc test-app -w
+# NAME       TYPE           EXTERNAL-IP      PORT(S)
+# test-app   LoadBalancer   80.xxx.xxx.xxx   80:31234/TCP
+
+# Cleanup
+kubectl delete svc test-app
+kubectl delete deployment test-app
+```
+
+---
+
+## Credentials Setup
+
+### OTC Access Key / Secret Key
+
+1. Log in to [OTC Console](https://console.otc.t-systems.com) (eu-ch2)
+2. Click your username (top-right) → **My Credentials**
+3. Go to **Access Keys** → **Create Access Key**
+4. Download immediately — the Secret Key is shown only once
+
+### GitHub Actions Secrets
+
+Navigate to **Settings → Secrets and variables → Actions** in this repo:
+
+| Secret | Value | Where to Find |
+|--------|-------|---------------|
+| `OTC_ACCESS_KEY` | AK... | OTC Console → My Credentials |
+| `OTC_SECRET_KEY` | SK... | Shown once at creation |
+| `OTC_PROJECT_ID` | Project UUID | OTC Console → My Credentials → Projects |
+| `GHCR_PULL_TOKEN` | GitHub PAT with `read:packages` | GitHub → Settings → Developer Settings |
+
+### OTC IAM Endpoint
+
+For Swiss OTC (eu-ch2):
+```
+https://iam-pub.eu-ch2.sc.otc.t-systems.com/v3
+```
+
+> **Important:** Swiss OTC uses `iam-pub` (not `iam`) and the `.sc.` infix in the domain.
+
+---
+
+## Configuration Reference
+
+### Helm Values
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `otc.authUrl` | `""` | OTC Keystone auth URL |
+| `otc.username` | `""` | IAM username (for password auth) |
+| `otc.password` | `""` | IAM password |
+| `otc.projectId` | `""` | OTC project UUID |
+| `otc.domainName` | `""` | OTC domain/tenant name |
+| `otc.region` | `eu-ch2` | OTC region |
+| `otc.elb.subnetId` | `""` | Subnet ID for ELB VIP |
+| `otc.elb.floatingNetworkId` | `""` | `admin_external_net` ID |
+| `otc.elb.networkId` | `""` | VPC Network ID |
+| `cluster.name` | `rke2-demo` | Cluster identifier |
+
+### Supported Services
+
+| OTC Service | Kubernetes Resource | Action |
+|-------------|-------------------|--------|
+| ELB v3 | `Service (LoadBalancer)` | Auto-create ELB + EIP |
+| ECS | `Node` | Node lifecycle management |
