@@ -43,10 +43,10 @@ jobs:
 
           if [ "${DRY_RUN}" = "true" ]; then
             echo "=== DRY RUN ==="
-            helm upgrade --install swiss-otc-ccm deploy/helm/swiss-otc-ccm ${HELM_ARGS} --dry-run
+            helm upgrade --install swiss-otc-ccm helm/otc-cloud-manager ${HELM_ARGS} --dry-run
           else
             echo "=== DEPLOYING ==="
-            helm upgrade --install swiss-otc-ccm deploy/helm/swiss-otc-ccm ${HELM_ARGS} --wait --timeout 120s
+            helm upgrade --install swiss-otc-ccm helm/otc-cloud-manager ${HELM_ARGS} --wait --timeout 120s
             echo ""
             echo "=== CCM Status ==="
             kubectl get pods -n kube-system -l app.kubernetes.io/name=swiss-otc-ccm
