@@ -1,15 +1,25 @@
-export GO111MODULE=on
 export PATH:=/usr/local/go/bin:$(PATH)
 
-BINARY_NAME := cloud-provider-opentelekomcloud
+BINARY_NAME := swiss-otc-cloud-controller-manager
 BIN_DIR := bin
+IMAGE := ghcr.io/wolfslight-forgehouse/swiss-otc-cloud-controller-manager
+VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 
 default: build
 
 build:
-	@echo "Building $(BINARY_NAME)"
+	@echo "Building $(BINARY_NAME) ($(VERSION))"
 	@mkdir -p $(BIN_DIR)
-	@go build -o $(BIN_DIR)/$(BINARY_NAME) ./cmd/cloud-controller-manager
+	@go build -ldflags="-s -w -X main.version=$(VERSION)" -o $(BIN_DIR)/$(BINARY_NAME) ./cmd/cloud-controller-manager
+
+docker-build:
+	@echo "Building Docker image $(IMAGE):$(VERSION)"
+	@docker build -t $(IMAGE):$(VERSION) -t $(IMAGE):latest .
+
+docker-push:
+	@echo "Pushing $(IMAGE):$(VERSION)"
+	@docker push $(IMAGE):$(VERSION)
+	@docker push $(IMAGE):latest
 
 test:
 	@echo "Running unit tests"
@@ -30,4 +40,4 @@ vet:
 clean:
 	@rm -rf $(BIN_DIR)
 
-.PHONY: build test fmt lint vet clean
+.PHONY: build docker-build docker-push test fmt lint vet clean
