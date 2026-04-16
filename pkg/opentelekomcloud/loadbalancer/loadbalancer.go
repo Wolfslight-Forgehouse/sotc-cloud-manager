@@ -8,7 +8,7 @@ import (
 	v1 "k8s.io/api/core/v1"
 	"k8s.io/klog/v2"
 
-	"github.com/opentelekomcloud/cloud-provider-opentelekomcloud/pkg/opentelekomcloud/config"
+	"github.com/Wolfslight-Forgehouse/sotc-cloud-manager/pkg/opentelekomcloud/config"
 )
 
 // LoadBalancer implements the cloudprovider.LoadBalancer interface for Swiss OTC ELB v3

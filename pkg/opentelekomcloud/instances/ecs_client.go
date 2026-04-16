@@ -10,8 +10,8 @@ import (
 
 	"k8s.io/klog/v2"
 
-	"github.com/opentelekomcloud/cloud-provider-opentelekomcloud/pkg/opentelekomcloud/config"
-	"github.com/opentelekomcloud/cloud-provider-opentelekomcloud/pkg/opentelekomcloud/loadbalancer"
+	"github.com/Wolfslight-Forgehouse/sotc-cloud-manager/pkg/opentelekomcloud/config"
+	"github.com/Wolfslight-Forgehouse/sotc-cloud-manager/pkg/opentelekomcloud/loadbalancer"
 )
 
 // ECSClient handles communication with the Swiss OTC ECS API

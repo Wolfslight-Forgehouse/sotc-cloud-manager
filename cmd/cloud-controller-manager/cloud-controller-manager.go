@@ -36,7 +36,7 @@ import (
 	"k8s.io/klog/v2"
 	_ "k8s.io/kubernetes/pkg/features" // add the kubernetes feature gates
 
-	_ "github.com/opentelekomcloud/cloud-provider-opentelekomcloud/pkg/opentelekomcloud"
+	_ "github.com/Wolfslight-Forgehouse/sotc-cloud-manager/pkg/opentelekomcloud"
 )
 
 func main() {

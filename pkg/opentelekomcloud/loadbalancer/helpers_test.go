@@ -8,7 +8,7 @@ import (
 	v1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	"github.com/opentelekomcloud/cloud-provider-opentelekomcloud/pkg/opentelekomcloud/config"
+	"github.com/Wolfslight-Forgehouse/sotc-cloud-manager/pkg/opentelekomcloud/config"
 )
 
 // newTestConfig creates a Config that points all endpoints at the mock server.

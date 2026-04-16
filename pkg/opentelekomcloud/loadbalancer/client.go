@@ -13,7 +13,7 @@ import (
 	v1 "k8s.io/api/core/v1"
 	"k8s.io/klog/v2"
 
-	"github.com/opentelekomcloud/cloud-provider-opentelekomcloud/pkg/opentelekomcloud/config"
+	"github.com/Wolfslight-Forgehouse/sotc-cloud-manager/pkg/opentelekomcloud/config"
 )
 
 // ELBv3Client handles Swiss OTC ELB v3 API calls

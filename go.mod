@@ -1,4 +1,4 @@
-module github.com/opentelekomcloud/cloud-provider-opentelekomcloud
+module github.com/Wolfslight-Forgehouse/sotc-cloud-manager
 
 go 1.25.5
 
