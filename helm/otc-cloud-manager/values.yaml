@@ -1,23 +1,35 @@
 replicaCount: 1
 
 image:
-  repository: quay.io/k8scloudprovider/openstack-cloud-controller-manager
+  # Use the Swiss-OTC-specific CCM image (not the upstream openstack-cloud-controller-manager)
+  repository: ghcr.io/wolfslight-forgehouse/swiss-otc-cloud-controller-manager
   pullPolicy: IfNotPresent
-  tag: "latest"
+  tag: "v0.1.0"
 
 otc:
-  authUrl: ""          # https://iam.eu-ch2.otc.t-systems.com/v3
-  username: ""
-  password: ""
-  projectId: ""
-  domainName: ""
+  # ⚠️ Swiss OTC (eu-ch2) IAM endpoint uses `iam-pub` prefix + `.sc.` infix:
+  authUrl: "https://iam-pub.eu-ch2.sc.otc.t-systems.com/v3"
+  accessKey: ""        # OTC AK/SK — recommended over username/password
+  secretKey: ""
+  projectId: ""        # OTC Project UUID
+  domainName: ""       # Tenant/Domain name (not project name)
   region: "eu-ch2"
-  tenantName: ""
+  tenantName: ""       # e.g. "eu-ch2_yourtenant"
 
+  # ⚠️ NAMING CAVEAT (SDE-361): ELB field names DIFFER from Terraform output names.
+  # Map your Terraform outputs like this:
+  #
+  #   Terraform (opentelekomcloud_vpc_subnet_v1)  │  Put in this Helm value
+  #   ────────────────────────────────────────────┼────────────────────────
+  #   .subnet_id    (Neutron Network ID)          │  elb.subnetId
+  #   .id           (VPC Subnet UUID)             │  elb.networkId
+  #
+  # OTC ELB v3 returns `ELB.8904: subnet not found` if these are swapped.
+  # See docs/CCM-CONFIG.md in sotc-platform for the worked example.
   elb:
-    subnetId: ""       # Subnet ID for ELB instances
-    floatingNetworkId: "" # admin_external_net ID
-    networkId: ""      # VPC Network ID
+    subnetId: ""           # → ELB `vip_subnet_cidr_id` — use Neutron Network ID here!
+    networkId: ""          # → ELB `elb_virsubnet_ids` — use VPC Subnet UUID here
+    floatingNetworkId: ""  # `admin_external_net` ID (optional — only for EIP auto-allocation)
 
 cluster:
   name: "rke2-demo"

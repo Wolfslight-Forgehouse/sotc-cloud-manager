@@ -17,10 +17,38 @@ type Config struct {
 	Metadata     Metadata           `yaml:"metadata"`
 }
 
-// NetworkConfig holds VPC and subnet configuration
+// NetworkConfig holds VPC and subnet configuration for OTC ELB v3 LoadBalancer creation.
+//
+// ⚠️ NAMING CAVEAT (SDE-361): OTC has two "subnet" concepts with overlapping terminology.
+// The YAML field names below are INVERTED relative to the Terraform provider's output names,
+// because OTC ELB v3 API expects these IDs in the opposite roles from what the names suggest.
+//
+// Mapping from Terraform (opentelekomcloud_vpc_subnet_v1) to THIS config:
+//
+//   Terraform attribute    │ Semantic meaning          │ cloud.conf field to use
+//   ───────────────────────┼───────────────────────────┼─────────────────────────
+//   .subnet_id             │ Neutron Network ID        │ subnet_id   (NOT network_id!)
+//   .id                    │ VPC Subnet UUID (OTC)     │ network_id  (NOT subnet_id!)
+//
+// Rationale:
+//   - ELB v3 API's `vip_subnet_cidr_id` actually wants the NEUTRON NETWORK ID
+//     (despite the "subnet" in the name). This comes from Terraform `.subnet_id`.
+//   - ELB v3 API's `elb_virsubnet_ids` accepts either, but the VPC-level Subnet UUID
+//     (Terraform `.id`) is more aligned with how ECS instances reference subnets.
+//
+// When either field is wrong, OTC returns:
+//   `ELB.8904: subnet <id> could not be found`
+//
+// See: docs/CCM-CONFIG.md in sotc-platform for a worked example.
 type NetworkConfig struct {
-	VpcID     string `yaml:"vpc_id"`
-	SubnetID  string `yaml:"subnet_id"`
+	VpcID string `yaml:"vpc_id"`
+
+	// SubnetID is sent as `vip_subnet_cidr_id` to ELB v3.
+	// OTC API expects the NEUTRON NETWORK ID here (Terraform: vpc_subnet_v1.subnet_id).
+	SubnetID string `yaml:"subnet_id"`
+
+	// NetworkID is sent as `elb_virsubnet_ids` to ELB v3.
+	// OTC API expects the VPC Subnet UUID here (Terraform: vpc_subnet_v1.id).
 	NetworkID string `yaml:"network_id"`
 }
 

@@ -299,29 +299,40 @@ func (lb *LoadBalancer) ensureELBSecurityGroup(ctx context.Context, vipPortID st
 	return nil
 }
 
+// getSubnetCIDRID returns the Neutron Network ID used as `vip_subnet_cidr_id` in the ELB v3
+// CreateLoadBalancer API call. Despite the "subnet" in the name, OTC ELB v3 expects the
+// NEUTRON NETWORK ID here (= Terraform's `opentelekomcloud_vpc_subnet_v1.subnet_id`).
+//
+// Setting a VPC-level subnet UUID (= Terraform `.id`) causes `ELB.8904: subnet not found`.
+//
+// Annotation precedence: otc.io/subnet-cidr-id > otc.io/subnet-id > cloud-config default.
+// See NetworkConfig in config.go and SDE-361 for rationale.
 func (lb *LoadBalancer) getSubnetCIDRID(service *v1.Service) string {
-	// Check for annotation override
 	if id, exists := service.Annotations["otc.io/subnet-cidr-id"]; exists {
 		return id
 	}
-	// Fallback to legacy annotation
+	// Legacy annotation — same semantics (Neutron Network ID, NOT VPC subnet UUID)
 	if id, exists := service.Annotations["otc.io/subnet-id"]; exists {
 		return id
 	}
-	// Use cloud-config default
 	return lb.config.Network.SubnetID
 }
 
+// getElbVirsubnetID returns the subnet ID used in `elb_virsubnet_ids` for the ELB backend
+// network. OTC API accepts either the VPC Subnet UUID or the Neutron Network ID here,
+// but we prefer the VPC Subnet UUID (= Terraform `.id`) for clarity.
+//
+// Annotation precedence: otc.io/elb-virsubnet-id > cloud-config network_id > subnet_id fallback.
 func (lb *LoadBalancer) getElbVirsubnetID(service *v1.Service) string {
-	// Check for annotation override
 	if id, exists := service.Annotations["otc.io/elb-virsubnet-id"]; exists {
 		return id
 	}
-	// Use cloud-config default
 	if lb.config.Network.NetworkID != "" {
 		return lb.config.Network.NetworkID
 	}
-	// Fallback to subnet_id (works on Swiss OTC where both are the same)
+	// Fallback: reuse subnet_id. This works on tenants where VPC/Neutron IDs happen to match,
+	// but on most Swiss OTC setups (including eu-ch2_wostest) they differ — explicitly set
+	// both `subnet_id` AND `network_id` in cloud.conf for predictable behavior.
 	return lb.config.Network.SubnetID
 }
 
