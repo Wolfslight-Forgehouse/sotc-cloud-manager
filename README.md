@@ -21,7 +21,7 @@ See [ADR-001](https://github.com/Wolfslight-Forgehouse/sotc-platform/blob/main/d
 
 ### Prerequisites
 
-- Go 1.21+
+- Go 1.27+
 - Docker (for container builds)
 - Helm 3.14+
 - A running RKE2 cluster on Swiss OTC with `cloud-provider-name: external`
