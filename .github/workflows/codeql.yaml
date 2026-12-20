@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 env:
-  GO_VERSION: '1.25'
+  GO_VERSION: '1.27'
 
 jobs:
   # govulncheck: prüft Go-Dependencies auf bekannte CVEs (kostenlos, kein Advanced Security nötig)
