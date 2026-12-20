@@ -24,7 +24,7 @@ cloudConfig:
     accessKey: ""
     secretKey: ""
     projectName: ""
-    projectId: ""
+    projectId: ""  # required, part of every ELB API path
     userDomainName: ""
   region: eu-ch2
   network:

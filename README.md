@@ -67,10 +67,21 @@ metadata:
 EOF
 )"
 
+# Pull secret for the private GHCR image (token with read:packages)
+kubectl create secret docker-registry ghcr-pull-secret \
+  --namespace kube-system --docker-server=ghcr.io \
+  --docker-username=YOUR_GITHUB_USER --docker-password=YOUR_TOKEN
+
+# Only when upgrading a release that created swiss-otc-cloud-config itself
+# (e.g. installed by sotc-infra): keep Helm from deleting the Secret
+kubectl annotate secret swiss-otc-cloud-config -n kube-system \
+  helm.sh/resource-policy=keep --overwrite
+
 # Install CCM
 helm upgrade --install swiss-otc-ccm helm/otc-cloud-manager/ \
   --namespace kube-system \
   --set existingSecret=swiss-otc-cloud-config \
+  --set 'imagePullSecrets[0].name=ghcr-pull-secret' \
   --wait --timeout 120s
 
 # Verify
@@ -149,7 +160,8 @@ https://iam-pub.eu-ch2.sc.otc.t-systems.com/v3
 | `cloudConfig.auth.accessKey`, `secretKey` | `""` | OTC AK/SK |
 | `cloudConfig.auth.username`, `password` | `""` | IAM password auth, used when no access key is set |
 | `cloudConfig.auth.userDomainName` | `""` | OTC domain name (password auth) |
-| `cloudConfig.auth.projectId`, `projectName` | `""` | OTC project, at least one is required |
+| `cloudConfig.auth.projectId` | `""` | OTC project UUID, **required** |
+| `cloudConfig.auth.projectName` | `""` | Only used in log output |
 | `cloudConfig.region` | `eu-ch2` | OTC region |
 | `cloudConfig.network.vpcId` | `""` | VPC ID |
 | `cloudConfig.network.subnetId` | `""` | Neutron Network ID (Terraform `vpc_subnet_v1.subnet_id`) |
