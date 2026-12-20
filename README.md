@@ -50,16 +50,20 @@ make docker-build
 kubectl create secret generic swiss-otc-cloud-config \
   --namespace kube-system \
   --from-literal=cloud.conf="$(cat <<EOF
-[Global]
-access-key = YOUR_ACCESS_KEY
-secret-key = YOUR_SECRET_KEY
-project-id = YOUR_PROJECT_ID
-region = eu-ch2
-
-[LoadBalancer]
-subnet-id = YOUR_ELB_SUBNET_ID
-network-id = YOUR_VPC_NETWORK_ID
-floating-network-id = ADMIN_EXTERNAL_NET_ID
+auth:
+  auth_url: https://iam-pub.eu-ch2.sc.otc.t-systems.com/v3
+  access_key: YOUR_ACCESS_KEY
+  secret_key: YOUR_SECRET_KEY
+  project_id: YOUR_PROJECT_ID
+region: eu-ch2
+network:
+  vpc_id: YOUR_VPC_ID
+  subnet_id: YOUR_NEUTRON_NETWORK_ID   # Terraform: vpc_subnet_v1.subnet_id
+  network_id: YOUR_VPC_SUBNET_ID       # Terraform: vpc_subnet_v1.id
+loadbalancer:
+  availability_zones: [eu-ch2a]
+metadata:
+  cluster_id: YOUR_CLUSTER_NAME
 EOF
 )"
 
@@ -139,16 +143,18 @@ https://iam-pub.eu-ch2.sc.otc.t-systems.com/v3
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| `otc.authUrl` | `""` | OTC Keystone auth URL |
-| `otc.username` | `""` | IAM username (for password auth) |
-| `otc.password` | `""` | IAM password |
-| `otc.projectId` | `""` | OTC project UUID |
-| `otc.domainName` | `""` | OTC domain/tenant name |
-| `otc.region` | `eu-ch2` | OTC region |
-| `otc.elb.subnetId` | `""` | Subnet ID for ELB VIP |
-| `otc.elb.floatingNetworkId` | `""` | `admin_external_net` ID |
-| `otc.elb.networkId` | `""` | VPC Network ID |
-| `cluster.name` | `rke2-demo` | Cluster identifier |
+| `existingSecret` | `""` | Secret with key `cloud.conf`; replaces all `cloudConfig.*` values |
+| `image.tag` | `v0.1.0` | Image tag to deploy |
+| `imagePullSecrets` | `[]` | Pull secrets for the private GHCR package |
+| `cloudConfig.auth.accessKey`, `secretKey` | `""` | OTC AK/SK |
+| `cloudConfig.auth.username`, `password` | `""` | IAM password auth, used when no access key is set |
+| `cloudConfig.auth.userDomainName` | `""` | OTC domain name (password auth) |
+| `cloudConfig.auth.projectId`, `projectName` | `""` | OTC project, at least one is required |
+| `cloudConfig.region` | `eu-ch2` | OTC region |
+| `cloudConfig.network.vpcId` | `""` | VPC ID |
+| `cloudConfig.network.subnetId` | `""` | Neutron Network ID (Terraform `vpc_subnet_v1.subnet_id`) |
+| `cloudConfig.network.networkId` | `""` | VPC Subnet UUID (Terraform `vpc_subnet_v1.id`) |
+| `cloudConfig.metadata.clusterId` | `""` | Cluster identifier |
 
 ### Supported Services
 
