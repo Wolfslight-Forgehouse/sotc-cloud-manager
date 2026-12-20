@@ -1081,7 +1081,8 @@ func (c *ELBv3Client) EnsureSecurityGroupRule(ctx context.Context, sgID string, 
 	// Check if rule already exists
 	rules, err := c.ListSecurityGroupRules(ctx, sgID)
 	if err != nil {
-		return fmt.Errorf("failed to list SG rules: %w", err)
+		// Create it anyway: callers only log errors, and a missing rule blocks traffic
+		klog.V(2).InfoS("Failed to list SG rules, creating rule anyway", "sg", sgID, "error", err)
 	}
 
 	for _, r := range rules {

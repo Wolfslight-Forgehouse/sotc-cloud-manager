@@ -22,7 +22,7 @@ linters:
 
   exclusions:
     presets:
-      - std-error-handling # unchecked Close on response bodies
+      - std-error-handling # Close, Flush, print and similar
 
 issues:
   max-issues-per-linter: 0

@@ -45,3 +45,25 @@ func TestClient_UndecodableListIsError(t *testing.T) {
 		})
 	}
 }
+
+// A missing rule blocks traffic, a duplicate one is only rejected by the API.
+func TestClient_EnsureSecurityGroupRuleCreatesDespiteUnreadableList(t *testing.T) {
+	client := newTestClient(t, NewMockELBServer(t))
+	created := false
+	client.httpClient.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		if r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/security-group-rules") {
+			created = true
+		}
+		status := http.StatusOK
+		if r.Method == http.MethodPost {
+			status = http.StatusCreated
+		}
+		return &http.Response{StatusCode: status, Header: http.Header{"X-Subject-Token": {"token"}}, Body: io.NopCloser(strings.NewReader("<html>bad gateway</html>"))}, nil
+	})
+	if err := client.EnsureSecurityGroupRule(context.Background(), "sg", "tcp", 80, "0.0.0.0/0"); err != nil {
+		t.Fatal(err)
+	}
+	if !created {
+		t.Error("rule was not created")
+	}
+}
