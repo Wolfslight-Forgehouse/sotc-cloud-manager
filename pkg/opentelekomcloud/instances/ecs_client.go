@@ -24,13 +24,13 @@ type ECSClient struct {
 
 // ServerDetail represents an ECS server from the API
 type ServerDetail struct {
-	ID               string                       `json:"id"`
-	Name             string                       `json:"name"`
-	Status           string                       `json:"status"`
-	AvailabilityZone string                       `json:"OS-EXT-AZ:availability_zone"`
-	Flavor           ServerFlavor                 `json:"flavor"`
-	Addresses        map[string][]ServerAddress   `json:"addresses"`
-	Metadata         map[string]string            `json:"metadata"`
+	ID               string                     `json:"id"`
+	Name             string                     `json:"name"`
+	Status           string                     `json:"status"`
+	AvailabilityZone string                     `json:"OS-EXT-AZ:availability_zone"`
+	Flavor           ServerFlavor               `json:"flavor"`
+	Addresses        map[string][]ServerAddress `json:"addresses"`
+	Metadata         map[string]string          `json:"metadata"`
 }
 
 // ServerFlavor represents the flavor of an ECS server
@@ -40,9 +40,9 @@ type ServerFlavor struct {
 
 // ServerAddress represents a network address of an ECS server
 type ServerAddress struct {
-	Addr    string `json:"addr"`
+	Addr    string      `json:"addr"`
 	Version json.Number `json:"version"`
-	Type    string `json:"OS-EXT-IPS:type"` // "fixed" or "floating"
+	Type    string      `json:"OS-EXT-IPS:type"` // "fixed" or "floating"
 }
 
 // ListServersResponse is the API response for listing servers
@@ -80,7 +80,9 @@ func (c *ECSClient) ListServers(ctx context.Context) ([]ServerDetail, error) {
 	}
 
 	req.Header.Set("Content-Type", "application/json")
-	c.signer.SignRequest(req)
+	if err := c.signer.SignRequest(req); err != nil {
+		return nil, fmt.Errorf("signing request: %w", err)
+	}
 
 	resp, err := c.client.Do(req)
 	if err != nil {
@@ -112,7 +114,9 @@ func (c *ECSClient) GetServerByID(ctx context.Context, serverID string) (*Server
 	}
 
 	req.Header.Set("Content-Type", "application/json")
-	c.signer.SignRequest(req)
+	if err := c.signer.SignRequest(req); err != nil {
+		return nil, fmt.Errorf("signing request: %w", err)
+	}
 
 	resp, err := c.client.Do(req)
 	if err != nil {

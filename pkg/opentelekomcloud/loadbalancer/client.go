@@ -28,15 +28,15 @@ type ELBv3Client struct {
 
 // LoadBalancerDetails represents an ELB load balancer
 type LoadBalancerDetails struct {
-	ID                string    `json:"id"`
-	Name              string    `json:"name"`
-	Description       string    `json:"description"`
-	VIPAddress        string    `json:"vip_address"`
-	VIPPortID         string    `json:"vip_port_id"`
-	VIPSubnetCIDRID   string    `json:"vip_subnet_cidr_id"`
-	Provider          string    `json:"provider"`
-	OperatingStatus   string    `json:"operating_status"`
-	ProvisioningStatus string        `json:"provisioning_status"`
+	ID                 string         `json:"id"`
+	Name               string         `json:"name"`
+	Description        string         `json:"description"`
+	VIPAddress         string         `json:"vip_address"`
+	VIPPortID          string         `json:"vip_port_id"`
+	VIPSubnetCIDRID    string         `json:"vip_subnet_cidr_id"`
+	Provider           string         `json:"provider"`
+	OperatingStatus    string         `json:"operating_status"`
+	ProvisioningStatus string         `json:"provisioning_status"`
 	PublicIPs          []PublicIPInfo `json:"publicips,omitempty"`
 	EIPs               []EIPInfo      `json:"eips,omitempty"`
 	CreatedAt          time.Time      `json:"created_at"`
@@ -231,7 +231,7 @@ func (c *ELBv3Client) makeRequest(ctx context.Context, method, path string, body
 		apiPath = fmt.Sprintf("/v3/%s/elb/%s", c.config.Auth.ProjectID, strings.TrimPrefix(path, "/v3/elb/"))
 	}
 	url := c.endpoints.ELB + apiPath
-	
+
 	var reqBody io.Reader
 	if body != nil {
 		jsonBody, err := json.Marshal(body)
@@ -253,7 +253,7 @@ func (c *ELBv3Client) makeRequest(ctx context.Context, method, path string, body
 	}
 
 	klog.V(6).InfoS("Making API request", "method", method, "url", url)
-	
+
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("request failed: %w", err)
@@ -306,8 +306,8 @@ func (c *ELBv3Client) CreateLoadBalancer(ctx context.Context, req *CreateLoadBal
 	// the loadbalancer object (not at the top level). Additionally, elb_virsubnet_ids
 	// must be set for EIP binding to work. Without either, EIP is silently ignored.
 	lbBody := map[string]interface{}{
-		"name":                  req.Name,
-		"vip_subnet_cidr_id":    req.VIPSubnetCIDRID,
+		"name":                   req.Name,
+		"vip_subnet_cidr_id":     req.VIPSubnetCIDRID,
 		"availability_zone_list": req.AvailabilityZoneList,
 	}
 	if req.Description != "" {
@@ -415,6 +415,7 @@ func (c *ELBv3Client) DeleteLoadBalancer(ctx context.Context, id string) error {
 
 	return fmt.Errorf("failed to delete load balancer %s after %d retries", id, maxRetries)
 }
+
 // PoolDetails represents an ELB pool
 type PoolDetails struct {
 	ID       string `json:"id"`
@@ -488,7 +489,9 @@ func (c *ELBv3Client) EnsureMembers(ctx context.Context, poolID string, nodes []
 			Address string `json:"address"`
 		} `json:"members"`
 	}
-	json.NewDecoder(resp.Body).Decode(&existing)
+	if err := json.NewDecoder(resp.Body).Decode(&existing); err != nil {
+		return fmt.Errorf("failed to decode members: %w", err)
+	}
 
 	existingIPs := make(map[string]string) // IP -> member ID
 	for _, m := range existing.Members {
@@ -517,8 +520,8 @@ func (c *ELBv3Client) EnsureMembers(ctx context.Context, poolID string, nodes []
 		// Add member
 		body := map[string]interface{}{
 			"member": map[string]interface{}{
-				"address":       nodeIP,
-				"protocol_port": nodePort,
+				"address":        nodeIP,
+				"protocol_port":  nodePort,
 				"subnet_cidr_id": c.config.Network.SubnetID,
 			},
 		}
@@ -557,7 +560,9 @@ func (c *ELBv3Client) ListListeners(ctx context.Context, lbID string) ([]Listene
 	var result struct {
 		Listeners []ListenerInfo `json:"listeners"`
 	}
-	json.NewDecoder(resp.Body).Decode(&result)
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return nil, fmt.Errorf("failed to decode listeners: %w", err)
+	}
 	return result.Listeners, nil
 }
 
@@ -591,10 +596,14 @@ func (c *ELBv3Client) DeletePool(ctx context.Context, poolID string) error {
 				ID string `json:"id"`
 			} `json:"members"`
 		}
-		json.NewDecoder(resp.Body).Decode(&result)
+		if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+			klog.V(2).InfoS("Failed to decode members, deleting pool anyway", "pool", poolID, "error", err)
+		}
 		for _, m := range result.Members {
 			r, e := c.makeRequest(ctx, "DELETE", fmt.Sprintf("/v3/elb/pools/%s/members/%s", poolID, m.ID), nil)
-			if e == nil { r.Body.Close() }
+			if e == nil {
+				r.Body.Close()
+			}
 		}
 	}
 
@@ -746,7 +755,6 @@ func (c *ELBv3Client) EnsureHealthMonitorWithConfig(ctx context.Context, poolID 
 	return nil
 }
 
-
 // DeleteListeners deletes all listeners for a load balancer
 func (c *ELBv3Client) DeleteListeners(ctx context.Context, lbID string) error {
 	klog.V(2).InfoS("Deleting listeners", "lb", lbID)
@@ -763,7 +771,9 @@ func (c *ELBv3Client) DeleteListeners(ctx context.Context, lbID string) error {
 			Name string `json:"name"`
 		} `json:"listeners"`
 	}
-	json.NewDecoder(resp.Body).Decode(&result)
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return fmt.Errorf("failed to decode listeners: %w", err)
+	}
 
 	for _, l := range result.Listeners {
 		klog.V(2).InfoS("Deleting listener", "id", l.ID, "name", l.Name)
@@ -793,7 +803,9 @@ func (c *ELBv3Client) DeletePools(ctx context.Context, lbID string) error {
 			HealthMonitor string `json:"healthmonitor_id"`
 		} `json:"pools"`
 	}
-	json.NewDecoder(resp.Body).Decode(&result)
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return fmt.Errorf("failed to decode pools: %w", err)
+	}
 
 	for _, p := range result.Pools {
 		// Delete health monitor first
@@ -813,7 +825,9 @@ func (c *ELBv3Client) DeletePools(ctx context.Context, lbID string) error {
 					ID string `json:"id"`
 				} `json:"members"`
 			}
-			json.NewDecoder(mResp.Body).Decode(&members)
+			if err := json.NewDecoder(mResp.Body).Decode(&members); err != nil {
+				klog.V(2).InfoS("Failed to decode members, deleting pool anyway", "pool", p.ID, "error", err)
+			}
 			mResp.Body.Close()
 			for _, m := range members.Members {
 				resp, err := c.makeRequest(ctx, "DELETE", fmt.Sprintf("/v3/elb/pools/%s/members/%s", p.ID, m.ID), nil)
@@ -976,7 +990,9 @@ func (c *ELBv3Client) FindEIPByPortID(ctx context.Context, portID string) (*EIPD
 	var result struct {
 		PublicIPs []EIPDetails `json:"publicips"`
 	}
-	json.NewDecoder(resp.Body).Decode(&result)
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return nil, fmt.Errorf("failed to decode public IPs: %w", err)
+	}
 
 	for _, eip := range result.PublicIPs {
 		if eip.PortID == portID {
@@ -1052,7 +1068,9 @@ func (c *ELBv3Client) ListSecurityGroupRules(ctx context.Context, sgID string) (
 	var result struct {
 		Rules []SecurityGroupRule `json:"security_group_rules"`
 	}
-	json.NewDecoder(resp.Body).Decode(&result)
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return nil, fmt.Errorf("failed to decode security group rules: %w", err)
+	}
 	return result.Rules, nil
 }
 

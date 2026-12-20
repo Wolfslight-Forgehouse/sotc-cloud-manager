@@ -17,15 +17,15 @@ type MockELBServer struct {
 	mu     sync.Mutex
 
 	// Resource stores
-	LoadBalancers    map[string]*LoadBalancerDetails
-	Pools            map[string]*PoolDetails
-	Members          map[string][]mockMember // poolID -> members
-	Listeners        map[string][]mockListener
-	HealthMonitors   map[string]mockHealthMonitor
-	EIPs             map[string]*EIPDetails
-	Ports            map[string]*PortDetails
-	SecurityGroups   map[string][]SecurityGroupRule
-	AuthToken        string
+	LoadBalancers  map[string]*LoadBalancerDetails
+	Pools          map[string]*PoolDetails
+	Members        map[string][]mockMember // poolID -> members
+	Listeners      map[string][]mockListener
+	HealthMonitors map[string]mockHealthMonitor
+	EIPs           map[string]*EIPDetails
+	Ports          map[string]*PortDetails
+	SecurityGroups map[string][]SecurityGroupRule
+	AuthToken      string
 
 	// Counters for assertions
 	RequestCount map[string]int
@@ -34,10 +34,10 @@ type MockELBServer struct {
 }
 
 type mockMember struct {
-	ID            string `json:"id"`
-	Address       string `json:"address"`
-	ProtocolPort  int    `json:"protocol_port"`
-	SubnetCIDRID  string `json:"subnet_cidr_id"`
+	ID           string `json:"id"`
+	Address      string `json:"address"`
+	ProtocolPort int    `json:"protocol_port"`
+	SubnetCIDRID string `json:"subnet_cidr_id"`
 }
 
 type mockListener struct {
@@ -50,12 +50,12 @@ type mockListener struct {
 }
 
 type mockHealthMonitor struct {
-	ID       string `json:"id"`
-	PoolID   string `json:"pool_id"`
-	Type     string `json:"type"`
-	Delay    int    `json:"delay"`
-	Timeout  int    `json:"timeout"`
-	MaxRetries int  `json:"max_retries"`
+	ID         string `json:"id"`
+	PoolID     string `json:"pool_id"`
+	Type       string `json:"type"`
+	Delay      int    `json:"delay"`
+	Timeout    int    `json:"timeout"`
+	MaxRetries int    `json:"max_retries"`
 }
 
 // NewMockELBServer creates a new mock ELB API server.
@@ -134,7 +134,7 @@ func (m *MockELBServer) handleAuth(w http.ResponseWriter, r *http.Request) {
 	m.track("auth")
 	w.Header().Set("X-Subject-Token", m.AuthToken)
 	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(map[string]interface{}{
+	_ = json.NewEncoder(w).Encode(map[string]interface{}{
 		"token": map[string]interface{}{
 			"expires_at": "2099-12-31T23:59:59.000000Z",
 		},
@@ -156,7 +156,7 @@ func (m *MockELBServer) handleLoadBalancers(w http.ResponseWriter, r *http.Reque
 				lbs = append(lbs, lb)
 			}
 		}
-		json.NewEncoder(w).Encode(map[string]interface{}{"loadbalancers": lbs})
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"loadbalancers": lbs})
 
 	case http.MethodPost:
 		m.track("CreateLoadBalancer")
@@ -181,7 +181,7 @@ func (m *MockELBServer) handleLoadBalancers(w http.ResponseWriter, r *http.Reque
 		}
 		m.LoadBalancers[id] = lb
 		w.WriteHeader(http.StatusCreated)
-		json.NewEncoder(w).Encode(map[string]interface{}{"loadbalancer": lb})
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"loadbalancer": lb})
 
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -203,7 +203,7 @@ func (m *MockELBServer) handleLoadBalancerByID(w http.ResponseWriter, r *http.Re
 			http.Error(w, `{"error":"not found"}`, http.StatusNotFound)
 			return
 		}
-		json.NewEncoder(w).Encode(map[string]interface{}{"loadbalancer": lb})
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"loadbalancer": lb})
 
 	case http.MethodDelete:
 		m.track("DeleteLoadBalancer")
@@ -231,7 +231,7 @@ func (m *MockELBServer) handlePools(w http.ResponseWriter, r *http.Request) {
 				pools = append(pools, p)
 			}
 		}
-		json.NewEncoder(w).Encode(map[string]interface{}{"pools": pools})
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"pools": pools})
 
 	case http.MethodPost:
 		m.track("CreatePool")
@@ -243,7 +243,7 @@ func (m *MockELBServer) handlePools(w http.ResponseWriter, r *http.Request) {
 				LoadbalancerID string `json:"loadbalancer_id"`
 			} `json:"pool"`
 		}
-		json.NewDecoder(r.Body).Decode(&body)
+		_ = json.NewDecoder(r.Body).Decode(&body)
 		id := m.nextID("pool")
 		pool := &PoolDetails{
 			ID:       id,
@@ -252,7 +252,7 @@ func (m *MockELBServer) handlePools(w http.ResponseWriter, r *http.Request) {
 		}
 		m.Pools[id] = pool
 		w.WriteHeader(http.StatusCreated)
-		json.NewEncoder(w).Encode(map[string]interface{}{"pool": pool})
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"pool": pool})
 
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -293,7 +293,7 @@ func (m *MockELBServer) handleMembers(w http.ResponseWriter, r *http.Request, po
 		if members == nil {
 			members = []mockMember{}
 		}
-		json.NewEncoder(w).Encode(map[string]interface{}{"members": members})
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"members": members})
 
 	case http.MethodPost:
 		m.track("CreateMember")
@@ -304,7 +304,7 @@ func (m *MockELBServer) handleMembers(w http.ResponseWriter, r *http.Request, po
 				SubnetCIDRID string `json:"subnet_cidr_id"`
 			} `json:"member"`
 		}
-		json.NewDecoder(r.Body).Decode(&body)
+		_ = json.NewDecoder(r.Body).Decode(&body)
 		member := mockMember{
 			ID:           m.nextID("member"),
 			Address:      body.Member.Address,
@@ -313,7 +313,7 @@ func (m *MockELBServer) handleMembers(w http.ResponseWriter, r *http.Request, po
 		}
 		m.Members[poolID] = append(m.Members[poolID], member)
 		w.WriteHeader(http.StatusCreated)
-		json.NewEncoder(w).Encode(map[string]interface{}{"member": member})
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"member": member})
 
 	case http.MethodDelete:
 		// /v3/elb/pools/{pool_id}/members/{member_id}
@@ -355,20 +355,20 @@ func (m *MockELBServer) handleListeners(w http.ResponseWriter, r *http.Request) 
 		if listeners == nil {
 			listeners = []mockListener{}
 		}
-		json.NewEncoder(w).Encode(map[string]interface{}{"listeners": listeners})
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"listeners": listeners})
 
 	case http.MethodPost:
 		m.track("CreateListener")
 		var body struct {
 			Listener struct {
-				Name              string `json:"name"`
-				Protocol          string `json:"protocol"`
-				ProtocolPort      int    `json:"protocol_port"`
-				LoadbalancerID    string `json:"loadbalancer_id"`
-				DefaultPoolID     string `json:"default_pool_id"`
+				Name           string `json:"name"`
+				Protocol       string `json:"protocol"`
+				ProtocolPort   int    `json:"protocol_port"`
+				LoadbalancerID string `json:"loadbalancer_id"`
+				DefaultPoolID  string `json:"default_pool_id"`
 			} `json:"listener"`
 		}
-		json.NewDecoder(r.Body).Decode(&body)
+		_ = json.NewDecoder(r.Body).Decode(&body)
 		id := m.nextID("listener")
 		listener := mockListener{
 			ID:             id,
@@ -382,7 +382,7 @@ func (m *MockELBServer) handleListeners(w http.ResponseWriter, r *http.Request) 
 			m.Listeners[body.Listener.LoadbalancerID], listener,
 		)
 		w.WriteHeader(http.StatusCreated)
-		json.NewEncoder(w).Encode(map[string]interface{}{"listener": listener})
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"listener": listener})
 
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -429,7 +429,7 @@ func (m *MockELBServer) handleHealthMonitors(w http.ResponseWriter, r *http.Requ
 		if monitors == nil {
 			monitors = []mockHealthMonitor{}
 		}
-		json.NewEncoder(w).Encode(map[string]interface{}{"healthmonitors": monitors})
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"healthmonitors": monitors})
 
 	case http.MethodPost:
 		m.track("CreateHealthMonitor")
@@ -442,7 +442,7 @@ func (m *MockELBServer) handleHealthMonitors(w http.ResponseWriter, r *http.Requ
 				MaxRetries int    `json:"max_retries"`
 			} `json:"healthmonitor"`
 		}
-		json.NewDecoder(r.Body).Decode(&body)
+		_ = json.NewDecoder(r.Body).Decode(&body)
 		id := m.nextID("hm")
 		hm := mockHealthMonitor{
 			ID:         id,
@@ -454,7 +454,7 @@ func (m *MockELBServer) handleHealthMonitors(w http.ResponseWriter, r *http.Requ
 		}
 		m.HealthMonitors[id] = hm
 		w.WriteHeader(http.StatusCreated)
-		json.NewEncoder(w).Encode(map[string]interface{}{"healthmonitor": hm})
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"healthmonitor": hm})
 
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -476,19 +476,19 @@ func (m *MockELBServer) handleEIPs(w http.ResponseWriter, r *http.Request) {
 				eips = append(eips, e)
 			}
 		}
-		json.NewEncoder(w).Encode(map[string]interface{}{"publicips": eips})
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"publicips": eips})
 
 	case http.MethodPost:
 		m.track("CreateEIP")
 		id := m.nextID("eip")
 		eip := &EIPDetails{
-			ID:             id,
+			ID:              id,
 			PublicIPAddress: "80.74.100.42",
-			Status:         "ACTIVE",
+			Status:          "ACTIVE",
 		}
 		m.EIPs[id] = eip
 		w.WriteHeader(http.StatusCreated)
-		json.NewEncoder(w).Encode(map[string]interface{}{"publicip": eip})
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"publicip": eip})
 
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -509,7 +509,7 @@ func (m *MockELBServer) handleEIPByID(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "not found", http.StatusNotFound)
 			return
 		}
-		json.NewEncoder(w).Encode(map[string]interface{}{"publicip": eip})
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"publicip": eip})
 	case http.MethodDelete:
 		m.track("DeleteEIP")
 		delete(m.EIPs, id)
@@ -534,7 +534,7 @@ func (m *MockELBServer) handlePorts(w http.ResponseWriter, r *http.Request) {
 			SecurityGroups: []string{"sg-default-0000"},
 		}
 	}
-	json.NewEncoder(w).Encode(map[string]interface{}{"port": port})
+	_ = json.NewEncoder(w).Encode(map[string]interface{}{"port": port})
 }
 
 // ── Security Group Rules ────────────────────────────────────
@@ -550,7 +550,7 @@ func (m *MockELBServer) handleSecurityGroupRules(w http.ResponseWriter, r *http.
 		if rules == nil {
 			rules = []SecurityGroupRule{}
 		}
-		json.NewEncoder(w).Encode(map[string]interface{}{"security_group_rules": rules})
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"security_group_rules": rules})
 
 	case http.MethodPost:
 		m.track("CreateSecurityGroupRule")
@@ -564,7 +564,7 @@ func (m *MockELBServer) handleSecurityGroupRules(w http.ResponseWriter, r *http.
 				SecurityGroupID string `json:"security_group_id"`
 			} `json:"security_group_rule"`
 		}
-		json.NewDecoder(r.Body).Decode(&body)
+		_ = json.NewDecoder(r.Body).Decode(&body)
 		id := m.nextID("sgr")
 		rule := SecurityGroupRule{
 			ID:              id,
@@ -579,7 +579,7 @@ func (m *MockELBServer) handleSecurityGroupRules(w http.ResponseWriter, r *http.
 			m.SecurityGroups[body.Rule.SecurityGroupID], rule,
 		)
 		w.WriteHeader(http.StatusCreated)
-		json.NewEncoder(w).Encode(map[string]interface{}{"security_group_rule": rule})
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"security_group_rule": rule})
 
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)

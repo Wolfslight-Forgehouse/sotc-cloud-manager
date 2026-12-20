@@ -19,10 +19,10 @@ type InstancesV2 struct {
 	ecsClient *ECSClient
 
 	// Cache to avoid excessive API calls
-	cacheMu    sync.RWMutex
-	cache      map[string]*ServerDetail // keyed by internal IP
-	cacheTime  time.Time
-	cacheTTL   time.Duration
+	cacheMu   sync.RWMutex
+	cache     map[string]*ServerDetail // keyed by internal IP
+	cacheTime time.Time
+	cacheTTL  time.Duration
 }
 
 // NewInstancesV2 creates a new InstancesV2 controller

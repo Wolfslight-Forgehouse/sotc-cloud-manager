@@ -25,10 +25,10 @@ type Config struct {
 //
 // Mapping from Terraform (opentelekomcloud_vpc_subnet_v1) to THIS config:
 //
-//   Terraform attribute    │ Semantic meaning          │ cloud.conf field to use
-//   ───────────────────────┼───────────────────────────┼─────────────────────────
-//   .subnet_id             │ Neutron Network ID        │ subnet_id   (NOT network_id!)
-//   .id                    │ VPC Subnet UUID (OTC)     │ network_id  (NOT subnet_id!)
+//	Terraform attribute    │ Semantic meaning          │ cloud.conf field to use
+//	───────────────────────┼───────────────────────────┼─────────────────────────
+//	.subnet_id             │ Neutron Network ID        │ subnet_id   (NOT network_id!)
+//	.id                    │ VPC Subnet UUID (OTC)     │ network_id  (NOT subnet_id!)
 //
 // Rationale:
 //   - ELB v3 API's `vip_subnet_cidr_id` actually wants the NEUTRON NETWORK ID
@@ -37,7 +37,8 @@ type Config struct {
 //     (Terraform `.id`) is more aligned with how ECS instances reference subnets.
 //
 // When either field is wrong, OTC returns:
-//   `ELB.8904: subnet <id> could not be found`
+//
+//	`ELB.8904: subnet <id> could not be found`
 //
 // See: docs/CCM-CONFIG.md in sotc-platform for a worked example.
 type NetworkConfig struct {
@@ -59,15 +60,15 @@ type LoadBalancerConfig struct {
 
 // AuthConfig contains authentication configuration for Swiss OTC
 type AuthConfig struct {
-	AuthURL          string `yaml:"auth_url"`
-	Username         string `yaml:"username"`
-	Password         string `yaml:"password"`
-	AccessKey        string `yaml:"access_key"`
-	SecretKey        string `yaml:"secret_key"`
-	ProjectName      string `yaml:"project_name"`
-	ProjectID        string `yaml:"project_id"`
-	UserDomainName   string `yaml:"user_domain_name"`
-	ProjectDomainID  string `yaml:"project_domain_id"`
+	AuthURL         string `yaml:"auth_url"`
+	Username        string `yaml:"username"`
+	Password        string `yaml:"password"`
+	AccessKey       string `yaml:"access_key"`
+	SecretKey       string `yaml:"secret_key"`
+	ProjectName     string `yaml:"project_name"`
+	ProjectID       string `yaml:"project_id"`
+	UserDomainName  string `yaml:"user_domain_name"`
+	ProjectDomainID string `yaml:"project_domain_id"`
 }
 
 // Metadata contains cluster metadata

@@ -2,8 +2,8 @@ package loadbalancer
 
 import (
 	"context"
-	"testing"
 	"fmt"
+	"testing"
 
 	v1 "k8s.io/api/core/v1"
 )

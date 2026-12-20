@@ -36,7 +36,7 @@ func (lb *LoadBalancer) GetLoadBalancer(ctx context.Context, clusterName string,
 	klog.V(2).InfoS("GetLoadBalancer called", "cluster", clusterName, "service", klog.KObj(service))
 
 	lbName := lb.GetLoadBalancerName(ctx, clusterName, service)
-	
+
 	loadBalancer, err := lb.client.GetLoadBalancer(ctx, lbName)
 	if err != nil {
 		if IsNotFoundError(err) {
@@ -49,7 +49,7 @@ func (lb *LoadBalancer) GetLoadBalancer(ctx context.Context, clusterName string,
 	status := &v1.LoadBalancerStatus{
 		Ingress: []v1.LoadBalancerIngress{
 			{
-				IP:       loadBalancer.VIPAddress,
+				IP: loadBalancer.VIPAddress,
 			},
 		},
 	}
@@ -63,7 +63,7 @@ func (lb *LoadBalancer) GetLoadBalancerName(ctx context.Context, clusterName str
 	// Format: k8s-{cluster}-{namespace}-{service}
 	// Swiss OTC ELB names have character limits, so we keep it concise
 	name := fmt.Sprintf("k8s-%s-%s-%s", clusterName, service.Namespace, service.Name)
-	
+
 	// Swiss OTC ELB name restrictions: max 64 characters, alphanumeric + hyphens
 	if len(name) > 64 {
 		// Truncate but keep uniqueness with hash
@@ -71,7 +71,7 @@ func (lb *LoadBalancer) GetLoadBalancerName(ctx context.Context, clusterName str
 		truncated := name[:55] // Leave room for hash
 		name = fmt.Sprintf("%s-%s", truncated, hash)
 	}
-	
+
 	return name
 }
 
@@ -92,7 +92,7 @@ func (lb *LoadBalancer) EnsureLoadBalancer(ctx context.Context, clusterName stri
 	if existingLB == nil {
 		// Create new load balancer
 		klog.V(2).InfoS("Creating new LoadBalancer", "name", lbName)
-		
+
 		guaranteed := true
 		ipTargetEnable := true
 		createReq := &CreateLoadBalancerRequest{
@@ -118,7 +118,7 @@ func (lb *LoadBalancer) EnsureLoadBalancer(ctx context.Context, clusterName stri
 		if err != nil {
 			return nil, fmt.Errorf("failed to create load balancer: %w", err)
 		}
-		
+
 		klog.V(2).InfoS("LoadBalancer created", "name", lbName, "id", loadBalancer.ID, "eips", loadBalancer.EIPs)
 	} else {
 		loadBalancer = existingLB
@@ -136,7 +136,6 @@ func (lb *LoadBalancer) EnsureLoadBalancer(ctx context.Context, clusterName stri
 			klog.V(2).InfoS("ELB security group configuration failed (non-fatal)", "error", err)
 		}
 	}
-
 
 	// Use public IP (EIP) if available, otherwise use internal VIP
 	ingressIP := loadBalancer.VIPAddress
@@ -183,7 +182,7 @@ func (lb *LoadBalancer) EnsureLoadBalancerDeleted(ctx context.Context, clusterNa
 	klog.V(2).InfoS("EnsureLoadBalancerDeleted called", "cluster", clusterName, "service", klog.KObj(service))
 
 	lbName := lb.GetLoadBalancerName(ctx, clusterName, service)
-	
+
 	loadBalancer, err := lb.client.GetLoadBalancer(ctx, lbName)
 	if err != nil {
 		if IsNotFoundError(err) {
@@ -250,17 +249,6 @@ func (lb *LoadBalancer) EnsureLoadBalancerDeleted(ctx context.Context, clusterNa
 	}
 
 	return nil
-}
-
-// getSubnetID extracts subnet ID from service annotations or uses default
-// getEIPBandwidth returns the requested EIP bandwidth from annotation (0 = no EIP)
-func (lb *LoadBalancer) getEIPBandwidth(service *v1.Service) int {
-	if val, exists := service.Annotations["otc.io/eip-bandwidth"]; exists {
-		bw := 0
-		fmt.Sscanf(val, "%d", &bw)
-		return bw
-	}
-	return 0
 }
 
 // ensureELBSecurityGroup configures the ELB VIP port's security group
@@ -391,12 +379,6 @@ func (lb *LoadBalancer) ensureListeners(ctx context.Context, loadBalancer *LoadB
 	return nil
 }
 
-// updateBackendPools updates the backend pool members
-func (lb *LoadBalancer) updateBackendPools(ctx context.Context, loadBalancer *LoadBalancerDetails, service *v1.Service, nodes []*v1.Node) error {
-	klog.V(2).InfoS("Updating backend pools", "lb", loadBalancer.ID, "nodes", len(nodes))
-	return lb.syncListeners(ctx, loadBalancer, service, nodes)
-}
-
 // syncListeners performs a diff-based sync between desired (Service ports) and
 // actual (ELB listeners). It adds missing listeners/pools, updates members,
 // and removes orphaned listeners/pools for ports no longer in the Service.
@@ -439,6 +421,7 @@ func (lb *LoadBalancer) syncListeners(ctx context.Context, loadBalancer *LoadBal
 	// Step 3: Ensure all desired listeners exist with correct members
 	return lb.ensureListeners(ctx, loadBalancer, service, nodes)
 }
+
 // getHealthMonitorConfig builds a HealthMonitorConfig from service annotations.
 // Supported annotations:
 //   - otc.io/health-check-type: TCP (default), HTTP, HTTPS

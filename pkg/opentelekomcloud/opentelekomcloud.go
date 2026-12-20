@@ -1,15 +1,15 @@
 package opentelekomcloud
 
 import (
-	"io"
 	"fmt"
+	"io"
 
 	cloudprovider "k8s.io/cloud-provider"
 	"k8s.io/klog/v2"
 
 	"github.com/Wolfslight-Forgehouse/sotc-cloud-manager/pkg/opentelekomcloud/config"
-	"github.com/Wolfslight-Forgehouse/sotc-cloud-manager/pkg/opentelekomcloud/loadbalancer"
 	"github.com/Wolfslight-Forgehouse/sotc-cloud-manager/pkg/opentelekomcloud/instances"
+	"github.com/Wolfslight-Forgehouse/sotc-cloud-manager/pkg/opentelekomcloud/loadbalancer"
 )
 
 const (

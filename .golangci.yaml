@@ -20,6 +20,14 @@ linters:
         - '-SA1008' # "content-length" is not canonical
         - '-SA1019' # deprecations, deprecation warnings
 
+  exclusions:
+    presets:
+      - std-error-handling # unchecked Close on response bodies
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+
 formatters:
   enable:
     - gofmt
