@@ -29,7 +29,7 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH:-amd64} go build \
     ./cmd/cloud-controller-manager/
 
 # Runtime stage — pulled for target platform (no BUILDPLATFORM override here)
-FROM alpine:3.20
+FROM alpine:3.25
 
 RUN apk add --no-cache ca-certificates tzdata
 

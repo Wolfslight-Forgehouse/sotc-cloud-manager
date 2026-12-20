@@ -1,8 +1,8 @@
 package loadbalancer
 
 import (
-	"net/http"
 	"fmt"
+	"net/http"
 	"testing"
 
 	v1 "k8s.io/api/core/v1"
