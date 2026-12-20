@@ -50,23 +50,38 @@ make docker-build
 kubectl create secret generic swiss-otc-cloud-config \
   --namespace kube-system \
   --from-literal=cloud.conf="$(cat <<EOF
-[Global]
-access-key = YOUR_ACCESS_KEY
-secret-key = YOUR_SECRET_KEY
-project-id = YOUR_PROJECT_ID
-region = eu-ch2
-
-[LoadBalancer]
-subnet-id = YOUR_ELB_SUBNET_ID
-network-id = YOUR_VPC_NETWORK_ID
-floating-network-id = ADMIN_EXTERNAL_NET_ID
+auth:
+  auth_url: https://iam-pub.eu-ch2.sc.otc.t-systems.com/v3
+  access_key: YOUR_ACCESS_KEY
+  secret_key: YOUR_SECRET_KEY
+  project_id: YOUR_PROJECT_ID
+region: eu-ch2
+network:
+  vpc_id: YOUR_VPC_ID
+  subnet_id: YOUR_NEUTRON_NETWORK_ID   # Terraform: vpc_subnet_v1.subnet_id
+  network_id: YOUR_VPC_SUBNET_ID       # Terraform: vpc_subnet_v1.id
+loadbalancer:
+  availability_zones: [eu-ch2a]
+metadata:
+  cluster_id: YOUR_CLUSTER_NAME
 EOF
 )"
+
+# Pull secret for the private GHCR image (token with read:packages)
+kubectl create secret docker-registry ghcr-pull-secret \
+  --namespace kube-system --docker-server=ghcr.io \
+  --docker-username=YOUR_GITHUB_USER --docker-password=YOUR_TOKEN
+
+# Only when upgrading a release that created swiss-otc-cloud-config itself
+# (e.g. installed by sotc-infra): keep Helm from deleting the Secret
+kubectl annotate secret swiss-otc-cloud-config -n kube-system \
+  helm.sh/resource-policy=keep --overwrite
 
 # Install CCM
 helm upgrade --install swiss-otc-ccm helm/otc-cloud-manager/ \
   --namespace kube-system \
   --set existingSecret=swiss-otc-cloud-config \
+  --set 'imagePullSecrets[0].name=ghcr-pull-secret' \
   --wait --timeout 120s
 
 # Verify
@@ -139,16 +154,19 @@ https://iam-pub.eu-ch2.sc.otc.t-systems.com/v3
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| `otc.authUrl` | `""` | OTC Keystone auth URL |
-| `otc.username` | `""` | IAM username (for password auth) |
-| `otc.password` | `""` | IAM password |
-| `otc.projectId` | `""` | OTC project UUID |
-| `otc.domainName` | `""` | OTC domain/tenant name |
-| `otc.region` | `eu-ch2` | OTC region |
-| `otc.elb.subnetId` | `""` | Subnet ID for ELB VIP |
-| `otc.elb.floatingNetworkId` | `""` | `admin_external_net` ID |
-| `otc.elb.networkId` | `""` | VPC Network ID |
-| `cluster.name` | `rke2-demo` | Cluster identifier |
+| `existingSecret` | `""` | Secret with key `cloud.conf`; replaces all `cloudConfig.*` values |
+| `image.tag` | `v0.1.0` | Image tag to deploy |
+| `imagePullSecrets` | `[]` | Pull secrets for the private GHCR package |
+| `cloudConfig.auth.accessKey`, `secretKey` | `""` | OTC AK/SK |
+| `cloudConfig.auth.username`, `password` | `""` | IAM password auth, used when no access key is set |
+| `cloudConfig.auth.userDomainName` | `""` | OTC domain name (password auth) |
+| `cloudConfig.auth.projectId` | `""` | OTC project UUID, **required** |
+| `cloudConfig.auth.projectName` | `""` | Only used in log output |
+| `cloudConfig.region` | `eu-ch2` | OTC region |
+| `cloudConfig.network.vpcId` | `""` | VPC ID |
+| `cloudConfig.network.subnetId` | `""` | Neutron Network ID (Terraform `vpc_subnet_v1.subnet_id`) |
+| `cloudConfig.network.networkId` | `""` | VPC Subnet UUID (Terraform `vpc_subnet_v1.id`) |
+| `cloudConfig.metadata.clusterId` | `""` | Cluster identifier |
 
 ### Supported Services
 

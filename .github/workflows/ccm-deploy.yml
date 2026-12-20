@@ -46,6 +46,10 @@ jobs:
             helm upgrade --install swiss-otc-ccm helm/otc-cloud-manager ${HELM_ARGS} --dry-run
           else
             echo "=== DEPLOYING ==="
+            # A release installed by sotc-infra owns this Secret; switching to
+            # existingSecret would make Helm delete it.
+            kubectl annotate secret swiss-otc-cloud-config -n kube-system \
+              helm.sh/resource-policy=keep --overwrite
             helm upgrade --install swiss-otc-ccm helm/otc-cloud-manager ${HELM_ARGS} --wait --timeout 120s
             echo ""
             echo "=== CCM Status ==="

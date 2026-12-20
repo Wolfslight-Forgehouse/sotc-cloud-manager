@@ -1,38 +1,55 @@
-replicaCount: 1
-
 image:
-  # Use the Swiss-OTC-specific CCM image (not the upstream openstack-cloud-controller-manager)
+  # Option 1: Container image (for production/CI)
   repository: ghcr.io/wolfslight-forgehouse/swiss-otc-cloud-controller-manager
-  pullPolicy: IfNotPresent
   tag: "v0.1.0"
+  pullPolicy: Always
 
-otc:
-  # ⚠️ Swiss OTC (eu-ch2) IAM endpoint uses `iam-pub` prefix + `.sc.` infix:
-  authUrl: "https://iam-pub.eu-ch2.sc.otc.t-systems.com/v3"
-  accessKey: ""        # OTC AK/SK — recommended over username/password
-  secretKey: ""
-  projectId: ""        # OTC Project UUID
-  domainName: ""       # Tenant/Domain name (not project name)
-  region: "eu-ch2"
-  tenantName: ""       # e.g. "eu-ch2_yourtenant"
+  # Option 2: Host binary (for dev/edge — no image registry needed)
+  useHostBinary: false
+  hostBinaryDir: /usr/local/bin
 
-  # ⚠️ NAMING CAVEAT (SDE-361): ELB field names DIFFER from Terraform output names.
-  # Map your Terraform outputs like this:
-  #
-  #   Terraform (opentelekomcloud_vpc_subnet_v1)  │  Put in this Helm value
-  #   ────────────────────────────────────────────┼────────────────────────
-  #   .subnet_id    (Neutron Network ID)          │  elb.subnetId
-  #   .id           (VPC Subnet UUID)             │  elb.networkId
-  #
-  # OTC ELB v3 returns `ELB.8904: subnet not found` if these are swapped.
-  # See docs/CCM-CONFIG.md in sotc-platform for the worked example.
-  elb:
-    subnetId: ""           # → ELB `vip_subnet_cidr_id` — use Neutron Network ID here!
-    networkId: ""          # → ELB `elb_virsubnet_ids` — use VPC Subnet UUID here
-    floatingNetworkId: ""  # `admin_external_net` ID (optional — only for EIP auto-allocation)
+replicas: 1
+logLevel: 2
+leaderElect: true
+extraArgs:
+  - --allow-untagged-cloud
 
-cluster:
-  name: "rke2-demo"
+imagePullSecrets: []
+
+cloudConfig:
+  auth:
+    authUrl: https://iam-pub.eu-ch2.sc.otc.t-systems.com/v3
+    username: ""
+    password: ""
+    accessKey: ""
+    secretKey: ""
+    projectName: ""
+    projectId: ""  # required, part of every ELB API path
+    userDomainName: ""
+  region: eu-ch2
+  network:
+    vpcId: ""
+    # NAMING CAVEAT (SDE-361): these names differ from the Terraform outputs of
+    # opentelekomcloud_vpc_subnet_v1. Swapping them makes ELB v3 return
+    # `ELB.8904: subnet not found`. See docs/CCM-CONFIG.md in sotc-platform.
+    subnetId: ""   # Terraform .subnet_id (Neutron Network ID)
+    networkId: ""  # Terraform .id (VPC Subnet UUID)
+  loadbalancer:
+    availabilityZones:
+      - eu-ch2a
+  metadata:
+    clusterId: ""
+
+# Use existing secret for cloud config instead of values
+existingSecret: ""
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
 
 nodeSelector:
   node-role.kubernetes.io/control-plane: "true"
@@ -44,14 +61,6 @@ tolerations:
     value: "true"
     effect: NoSchedule
 
-resources:
-  requests:
-    cpu: 100m
-    memory: 128Mi
-  limits:
-    cpu: 200m
-    memory: 256Mi
-
 serviceAccount:
   create: true
-  name: "cloud-controller-manager"
+  name: swiss-otc-ccm
