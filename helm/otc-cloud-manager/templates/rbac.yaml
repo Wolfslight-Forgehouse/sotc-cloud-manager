@@ -22,22 +22,8 @@ rules:
     resources: ["services/status"]
     verbs: ["patch", "update"]
   - apiGroups: [""]
-    resources: ["serviceaccounts"]
-    verbs: ["create", "get"]
-  - apiGroups: [""]
-    resources: ["serviceaccounts/token"]
-    verbs: ["create"]
-  - apiGroups: [""]
     resources: ["endpoints"]
     verbs: ["create", "get", "list", "watch", "update"]
-  # ConfigMaps: needed for extension-apiserver-authentication + leader election
-  - apiGroups: [""]
-    resources: ["configmaps"]
-    verbs: ["get", "list", "watch", "create", "update"]
-  # Secrets: needed to read cloud-config
-  - apiGroups: [""]
-    resources: ["secrets"]
-    verbs: ["get", "list", "watch"]
   # Leader election
   - apiGroups: ["coordination.k8s.io"]
     resources: ["leases"]
@@ -51,6 +37,63 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
   name: swiss-otc-ccm
+subjects:
+  - kind: ServiceAccount
+    name: {{ .Values.serviceAccount.name }}
+    namespace: {{ .Release.Namespace }}
+---
+# --use-service-account-credentials: the controllers run as their own service
+# accounts, which cloud-provider always looks up in kube-system.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: swiss-otc-ccm
+  namespace: kube-system
+  labels:
+    app.kubernetes.io/name: swiss-otc-ccm
+rules:
+  - apiGroups: [""]
+    resources: ["serviceaccounts"]
+    verbs: ["create", "get"]
+  - apiGroups: [""]
+    resources: ["serviceaccounts/token"]
+    verbs: ["create"]
+    resourceNames:
+      - node-controller
+      - service-controller
+      - route-controller
+      - shared-informers
+      - metadata-informers
+      - controller-discovery
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: swiss-otc-ccm
+  namespace: kube-system
+  labels:
+    app.kubernetes.io/name: swiss-otc-ccm
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: swiss-otc-ccm
+subjects:
+  - kind: ServiceAccount
+    name: {{ .Values.serviceAccount.name }}
+    namespace: {{ .Release.Namespace }}
+---
+# Read access to the extension-apiserver-authentication ConfigMap
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: swiss-otc-ccm-authentication-reader
+  namespace: kube-system
+  labels:
+    app.kubernetes.io/name: swiss-otc-ccm
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: extension-apiserver-authentication-reader
 subjects:
   - kind: ServiceAccount
     name: {{ .Values.serviceAccount.name }}
